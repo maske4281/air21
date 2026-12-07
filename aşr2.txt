@@ -1,0 +1,70 @@
+loadstring([[
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+local suspensionHeight = 5
+local suspensionStiffness = 10
+local toggleKey = Enum.KeyCode.F
+
+local enable = false
+local isToggled = false
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    
+    if input.KeyCode == toggleKey and not isToggled then
+        isToggled = true
+        enable = not enable
+        
+        if enable then
+            print("✅ Air Suspension AÇIK")
+        else
+            print("❌ Air Suspension KAPALI")
+        end
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.KeyCode == toggleKey then
+        isToggled = false
+    end
+end)
+
+local function getVehicle()
+    local character = player.Character
+    if not character then return nil end
+    
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    
+    local vehicles = workspace:FindPartsInRadius(root.Position, 10)
+    for _, part in ipairs(vehicles) do
+        if part:IsA("VehicleSeat") or part.Name:lower():find("car") or part.Name:lower():find("vehicle") then
+            return part
+        end
+    end
+    return nil
+end
+
+while task.wait(0.1) do
+    if not enable then continue end
+    
+    local vehicle = getVehicle()
+    if vehicle then
+        local rootPart = vehicle:FindFirstChild("VehicleSeat") or vehicle.Parent:FindFirstChild("VehicleSeat")
+        if rootPart then
+            local ray = Ray.new(rootPart.Position, Vector3.new(0, -suspensionHeight, 0))
+            local hit, position = workspace:FindPartOnRay(ray, vehicle)
+            
+            if hit then
+                local distance = (rootPart.Position - position).Magnitude
+                if distance < suspensionHeight then
+                    local force = (suspensionHeight - distance) * suspensionStiffness
+                    rootPart:ApplyImpulse(Vector3.new(0, force, 0))
+                end
+            end
+        end
+    end
+end
+]])()
